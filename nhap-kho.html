@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nhập Kho Điện Thoại</title>
+    <style>
+        /* CSS: Làm đẹp giao diện */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .form-container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+        }
+        .form-container h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box; /* Đảm bảo padding không làm tràn width */
+            font-size: 14px;
+        }
+        .form-group input:focus, .form-group select:focus {
+            border-color: #007bff;
+            outline: none;
+        }
+        .btn-submit {
+            width: 100%;
+            padding: 12px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .btn-submit:hover {
+            background-color: #218838;
+        }
+        #message {
+            margin-top: 15px;
+            text-align: center;
+            font-weight: bold;
+            display: none;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        
+        /* Chia 2 cột cho các trường ngắn */
+        .row {
+            display: flex;
+            gap: 15px;
+        }
+        .row .form-group {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="form-container">
+    <h2>📦 NHẬP KHO ĐIỆN THOẠI</h2>
+    <form id="addPhoneForm">
+        <div class="form-group">
+            <label for="imei">Số IMEI / Serial *</label>
+            <input type="text" id="imei" name="imei" required placeholder="Quét hoặc nhập mã IMEI...">
+        </div>
+
+        <div class="row">
+            <div class="form-group">
+                <label for="brand">Hãng</label>
+                <select id="brand" name="brand">
+                    <option value="Apple">Apple</option>
+                    <option value="Samsung">Samsung</option>
+                    <option value="Oppo">Oppo</option>
+                    <option value="Xiaomi">Xiaomi</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="model">Dòng máy *</label>
+                <input type="text" id="model" name="model" required placeholder="VD: iPhone 13 Pro Max">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="form-group">
+                <label for="storage">Dung lượng</label>
+                <select id="storage" name="storage">
+                    <option value="64GB">64GB</option>
+                    <option value="128GB">128GB</option>
+                    <option value="256GB">256GB</option>
+                    <option value="512GB">512GB</option>
+                    <option value="1TB">1TB</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="condition">Tình trạng</label>
+                <select id="condition" name="condition">
+                    <option value="99%">Zin 99%</option>
+                    <option value="98%">Phẩy 98%</option>
+                    <option value="Thay pin">Thay pin</option>
+                    <option value="Ép kính">Ép kính</option>
+                    <option value="Xấu">Máy xấu dọn lại</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="purchase_price">Giá thu mua / Nhập (VNĐ) *</label>
+            <input type="number" id="purchase_price" name="purchase_price" required placeholder="VD: 15000000">
+        </div>
+
+        <div class="form-group">
+            <label for="supplier">Nguồn nhập (Khách / Thợ)</label>
+            <input type="text" id="supplier" name="supplier" placeholder="Tên người bán hoặc cửa hàng...">
+        </div>
+
+        <button type="submit" class="btn-submit">💾 Lưu Vào Kho</button>
+    </form>
+    
+    <div id="message"></div>
+</div>
+
+<script>
+    // JavaScript: Xử lý sự kiện khi bấm nút Lưu
+    document.getElementById('addPhoneForm').addEventListener('submit', async function(e) {
+        e.preventDefault(); // Ngăn trình duyệt tải lại trang
+
+        // 1. Lấy dữ liệu từ Form
+        const phoneData = {
+            imei: document.getElementById('imei').value,
+            brand: document.getElementById('brand').value,
+            model: document.getElementById('model').value,
+            storage: document.getElementById('storage').value,
+            condition: document.getElementById('condition').value,
+            purchase_price: document.getElementById('purchase_price').value,
+            supplier: document.getElementById('supplier').value,
+        };
+
+        const messageDiv = document.getElementById('message');
+
+        try {
+            // 2. Gửi dữ liệu xuống API Backend đã viết ở Bước 2
+            const response = await fetch('https://backend-kho-dienthoai-1.onrender.com/api/phones', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(phoneData)
+            });
+
+            const result = await response.json();
+
+            // 3. Xử lý kết quả trả về
+            messageDiv.style.display = 'block';
+            if (response.ok) {
+                messageDiv.className = 'success';
+                messageDiv.innerHTML = '✅ ' + result.message;
+                this.reset(); // Xóa trắng form để nhập máy tiếp theo
+                document.getElementById('imei').focus(); // Đưa con trỏ chuột về ô IMEI
+            } else {
+                messageDiv.className = 'error';
+                messageDiv.innerHTML = '❌ ' + result.error;
+            }
+        } catch (error) {
+            messageDiv.style.display = 'block';
+            messageDiv.className = 'error';
+            messageDiv.innerHTML = '❌ Không thể kết nối đến Máy chủ (Backend). Vui lòng kiểm tra lại!';
+        }
+    });
+</script>
+
+</body>
+</html>

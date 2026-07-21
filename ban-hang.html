@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xuất Kho - Bán Hàng</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; margin: 0; padding-top: 40px; }
+        .container { background-color: #ffffff; padding: 30px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 600px; }
+        h2 { text-align: center; color: #333; margin-bottom: 20px; margin-top: 0;}
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 15px; }
+        
+        .row { display: flex; gap: 15px; }
+        .row .form-group { flex: 1; }
+        
+        .btn-check { width: 100%; padding: 12px; background-color: #17a2b8; color: white; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .btn-check:hover { background-color: #138496; }
+        .btn-submit { width: 100%; padding: 15px; background-color: #e83e8c; color: white; border: none; border-radius: 5px; font-size: 18px; font-weight: bold; cursor: pointer; margin-top: 10px;}
+        .btn-submit:hover { background-color: #c82333; }
+        
+        /* Box hiển thị thông tin máy */
+        .phone-info-box { background-color: #e9ecef; border-left: 5px solid #17a2b8; padding: 15px; margin-top: 20px; border-radius: 4px; display: none; }
+        .phone-info-box p { margin: 5px 0; font-size: 15px;}
+        .highlight-cost { color: #dc3545; font-weight: bold; font-size: 18px !important; }
+        
+        #sale-form-section { display: none; margin-top: 25px; border-top: 2px dashed #ccc; padding-top: 20px;}
+        
+        #message { margin-top: 15px; text-align: center; font-weight: bold; display: none; padding: 10px; border-radius: 5px; }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🛒 XUẤT KHO / BÁN HÀNG</h2>
+    
+    <div class="form-group">
+        <label for="imei_search">Quét mã IMEI / Serial để kiểm tra:</label>
+        <div class="row">
+            <input type="text" id="imei_search" placeholder="Nhập IMEI..." style="flex: 3;">
+            <button onclick="checkPhone()" class="btn-check" style="flex: 1;">🔍 Kiểm tra</button>
+        </div>
+    </div>
+    
+    <div id="message"></div>
+
+    <div class="phone-info-box" id="phoneInfoBox">
+        <h4 style="margin-top: 0; color: #17a2b8;">THÔNG TIN THIẾT BỊ</h4>
+        <p>📱 <b>Dòng máy:</b> <span id="lbl_model"></span> (<span id="lbl_storage"></span>)</p>
+        <p>🛠 <b>Tình trạng:</b> <span id="lbl_condition"></span></p>
+        <p>💰 Giá nhập ban đầu: <span id="lbl_purchase"></span> VNĐ</p>
+        <p>🔧 Tổng chi phí dọn máy: <span id="lbl_repair"></span> VNĐ</p>
+        <hr>
+        <p class="highlight-cost">🔥 GIÁ VỐN THỰC TẾ: <span id="lbl_actual_cost"></span> VNĐ</p>
+    </div>
+
+    <div id="sale-form-section">
+        <h4 style="margin-top: 0; color: #e83e8c;">THÔNG TIN KHÁCH & THANH TOÁN</h4>
+        <form id="saleForm">
+            <div class="row">
+                <div class="form-group">
+                    <label>Tên khách hàng *</label>
+                    <input type="text" id="cus_name" required placeholder="Nguyễn Văn A">
+                </div>
+                <div class="form-group">
+                    <label>Số điện thoại *</label>
+                    <input type="text" id="cus_phone" required placeholder="09xxxx">
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="form-group">
+                    <label>Giá chốt bán (VNĐ) *</label>
+                    <input type="number" id="sale_price" required placeholder="VD: 18000000">
+                </div>
+                <div class="form-group">
+                    <label>Thanh toán</label>
+                    <select id="payment_method">
+                        <option value="Chuyển khoản">Chuyển khoản</option>
+                        <option value="Tiền mặt">Tiền mặt</option>
+                        <option value="Quẹt thẻ / Trả góp">Quẹt thẻ / Trả góp</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Thời gian bảo hành (Tháng)</label>
+                <input type="number" id="warranty" value="3" required>
+            </div>
+
+            <button type="submit" class="btn-submit">💸 XÁC NHẬN CHỐT ĐƠN</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Hàm format tiền tệ (VD: 15000000 -> 15,000,000)
+    function formatMoney(amount) {
+        return new Intl.NumberFormat('vi-VN').format(amount);
+    }
+
+    // 1. Hàm kiểm tra mã IMEI
+    async function checkPhone() {
+        const imei = document.getElementById('imei_search').value.trim();
+        const msgDiv = document.getElementById('message');
+        const infoBox = document.getElementById('phoneInfoBox');
+        const formSection = document.getElementById('sale-form-section');
+
+        if(!imei) {
+            alert("Vui lòng nhập mã IMEI!"); return;
+        }
+
+        try {
+            const response = await fetch(`https://backend-kho-dienthoai-1.onrender.com/api/phones/${imei}`);
+            const result = await response.json();
+
+            msgDiv.style.display = 'block';
+
+            if (response.ok) {
+                msgDiv.style.display = 'none'; // Ẩn thông báo lỗi nếu có
+                const p = result.data;
+                
+                // Đổ dữ liệu lên màn hình
+                document.getElementById('lbl_model').innerText = p.brand + ' ' + p.model;
+                document.getElementById('lbl_storage').innerText = p.storage;
+                document.getElementById('lbl_condition').innerText = p.condition;
+                document.getElementById('lbl_purchase').innerText = formatMoney(p.purchase_price);
+                document.getElementById('lbl_repair').innerText = formatMoney(p.total_repair);
+                document.getElementById('lbl_actual_cost').innerText = formatMoney(p.actual_cost);
+
+                // Gợi ý giá bán = Giá vốn + 500k cho sếp (Có thể sửa lại lúc chốt)
+                document.getElementById('sale_price').value = p.actual_cost + 500000;
+
+                // Hiển thị phần thông tin và form bán hàng
+                infoBox.style.display = 'block';
+                formSection.style.display = 'block';
+            } else {
+                infoBox.style.display = 'none';
+                formSection.style.display = 'none';
+                msgDiv.className = 'error';
+                msgDiv.innerHTML = '❌ ' + result.error;
+            }
+        } catch (error) {
+            msgDiv.className = 'error';
+            msgDiv.innerHTML = '❌ Lỗi kết nối tới Máy chủ!';
+        }
+    }
+
+    // 2. Hàm xử lý khi bấm XÁC NHẬN CHỐT ĐƠN
+    document.getElementById('saleForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const imei = document.getElementById('imei_search').value.trim();
+        const saleData = {
+            imei: imei,
+            customer_name: document.getElementById('cus_name').value,
+            customer_phone: document.getElementById('cus_phone').value,
+            sale_price: document.getElementById('sale_price').value,
+            payment_method: document.getElementById('payment_method').value,
+            warranty_months: document.getElementById('warranty').value
+        };
+
+        const msgDiv = document.getElementById('message');
+
+        // Hỏi lại cho chắc chắn
+        if(!confirm(`Xác nhận bán máy ${imei} với giá ${formatMoney(saleData.sale_price)} đ ?`)) return;
+
+        try {
+            const response = await fetch('https://api-kho-dienthoai.onrender.com', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(saleData)
+            });
+
+            const result = await response.json();
+
+            msgDiv.style.display = 'block';
+            if (response.ok) {
+                msgDiv.className = 'success';
+                msgDiv.innerHTML = '✅ ' + result.message;
+                
+                // Ẩn form và xóa trắng
+                document.getElementById('phoneInfoBox').style.display = 'none';
+                document.getElementById('sale-form-section').style.display = 'none';
+                document.getElementById('imei_search').value = '';
+                this.reset();
+            } else {
+                msgDiv.className = 'error';
+                msgDiv.innerHTML = '❌ ' + result.error;
+            }
+        } catch (error) {
+            msgDiv.className = 'error';
+            msgDiv.innerHTML = '❌ Lỗi kết nối tới Máy chủ khi thanh toán!';
+        }
+    });
+</script>
+
+</body>
+</html>

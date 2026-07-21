@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bảng Điều Khiển - Giám Đốc</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, sans-serif; background-color: #eef2f5; margin: 0; padding: 20px; }
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { color: #2c3e50; margin: 0; }
+        .header p { color: #7f8c8d; margin-top: 5px; }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border-top: 5px solid #bdc3c7;
+        }
+        
+        .card-title { font-size: 16px; font-weight: bold; color: #7f8c8d; text-transform: uppercase; margin-bottom: 15px;}
+        .card-value { font-size: 28px; font-weight: bold; color: #2c3e50; margin-bottom: 5px;}
+        .card-subtext { font-size: 14px; color: #95a5a6; }
+
+        /* Bảng màu riêng cho từng loại thẻ */
+        .card.inventory { border-top-color: #f39c12; } /* Cam cho tồn kho */
+        .card.sales { border-top-color: #3498db; }     /* Xanh dương cho bán hàng */
+        .card.cashflow { border-top-color: #9b59b6; }  /* Tím cho Sổ quỹ */
+        .card.profit { border-top-color: #2ecc71; background-color: #f0fdf4; } /* Xanh lá cho Lợi nhuận */
+        .card.profit .card-value { color: #27ae60; font-size: 34px;}
+
+        .btn-refresh {
+            display: block; margin: 30px auto; padding: 12px 25px;
+            background-color: #34495e; color: white; border: none;
+            border-radius: 5px; font-size: 16px; cursor: pointer; font-weight: bold;
+        }
+        .btn-refresh:hover { background-color: #2c3e50; }
+
+        .loader { text-align: center; display: none; margin-top: 20px; font-weight: bold; color: #3498db;}
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>📊 TRUNG TÂM BÁO CÁO KINH DOANH</h1>
+    <p>Cập nhật số liệu theo thời gian thực</p>
+</div>
+
+<div class="dashboard-grid">
+    <div class="card inventory">
+        <div class="card-title">📦 KHO HÀNG (CHƯA BÁN)</div>
+        <div class="card-value" id="val_stock_count">0 máy</div>
+        <div class="card-subtext">Vốn kẹt trong kho: <strong id="val_stock_capital">0 đ</strong></div>
+    </div>
+
+    <div class="card sales">
+        <div class="card-title">🛒 DOANH SỐ BÁN HÀNG</div>
+        <div class="card-value" id="val_sales_count">0 máy</div>
+        <div class="card-subtext">Tổng doanh thu: <strong id="val_sales_revenue">0 đ</strong></div>
+    </div>
+
+    <div class="card cashflow">
+        <div class="card-title">💰 SỔ QUỸ (TIỀN TRONG KÉT)</div>
+        <div class="card-value" id="val_cash_balance">0 đ</div>
+        <div class="card-subtext">
+            <span style="color: #27ae60">Thu: <span id="val_cash_in">0</span></span> | 
+            <span style="color: #e74c3c">Chi: <span id="val_cash_out">0</span></span>
+        </div>
+    </div>
+
+    <div class="card profit">
+        <div class="card-title">🚀 LỢI NHUẬN GỘP</div>
+        <div class="card-value" id="val_profit">0 đ</div>
+        <div class="card-subtext">Đã trừ vốn nhập và tiền dọn/sửa máy</div>
+    </div>
+</div>
+
+<div class="loader" id="loader">⏳ Đang tải dữ liệu...</div>
+
+<button class="btn-refresh" onclick="loadDashboard()">🔄 LÀM MỚI DỮ LIỆU</button>
+
+<script>
+    // Hàm format tiền tệ (VD: 15000000 -> 15,000,000 đ)
+    function formatMoney(amount) {
+        return new Intl.NumberFormat('vi-VN').format(amount) + ' đ';
+    }
+
+    // Hàm gọi API để lấy dữ liệu
+    async function loadDashboard() {
+        const loader = document.getElementById('loader');
+        loader.style.display = 'block';
+
+        try {
+            const response = await fetch('https://backend-kho-dienthoai-1.onrender.com/api/dashboard');
+            const data = await response.json();
+
+            // 1. Cập nhật thẻ Kho hàng
+            document.getElementById('val_stock_count').innerText = data.stock.count + ' máy';
+            document.getElementById('val_stock_capital').innerText = formatMoney(data.stock.capital);
+
+            // 2. Cập nhật thẻ Doanh số
+            document.getElementById('val_sales_count').innerText = data.sales.count + ' máy';
+            document.getElementById('val_sales_revenue').innerText = formatMoney(data.sales.revenue);
+
+            // 3. Cập nhật thẻ Sổ Quỹ
+            document.getElementById('val_cash_balance').innerText = formatMoney(data.cashflow.balance);
+            document.getElementById('val_cash_in').innerText = formatMoney(data.cashflow.in);
+            document.getElementById('val_cash_out').innerText = formatMoney(data.cashflow.out);
+
+            // 4. Cập nhật thẻ Lợi Nhuận
+            document.getElementById('val_profit').innerText = formatMoney(data.sales.profit);
+
+        } catch (error) {
+            alert('❌ Lỗi kết nối tới Máy chủ. Không thể tải báo cáo!');
+        } finally {
+            loader.style.display = 'none';
+        }
+    }
+
+    // Tự động tải dữ liệu ngay khi mở web
+    window.onload = loadDashboard;
+</script>
+
+</body>
+</html>

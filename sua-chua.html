@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kỹ Thuật - Báo Phí Sửa Chữa</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, sans-serif; background-color: #f8f9fa; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; margin: 0; padding-top: 40px; }
+        .container { background-color: #ffffff; padding: 30px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 500px; }
+        h2 { text-align: center; color: #fd7e14; margin-bottom: 20px; margin-top: 0;}
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; color: #495057; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; border: 1px solid #ced4da; border-radius: 5px; box-sizing: border-box; font-size: 15px; }
+        
+        .row { display: flex; gap: 10px; }
+        
+        .btn-check { width: 120px; background-color: #6c757d; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; }
+        .btn-check:hover { background-color: #5a6268; }
+        .btn-submit { width: 100%; padding: 15px; background-color: #fd7e14; color: white; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px;}
+        .btn-submit:hover { background-color: #e86e13; }
+        
+        .phone-info { background-color: #fff3cd; border-left: 4px solid #ffc107; padding: 12px; margin-bottom: 20px; border-radius: 4px; display: none; }
+        .phone-info p { margin: 5px 0; font-size: 14px; color: #856404; }
+        
+        #message { margin-top: 15px; text-align: center; font-weight: bold; display: none; padding: 10px; border-radius: 5px; }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🛠 BÁO PHÍ SỬA CHỮA (DÀNH CHO THỢ)</h2>
+    
+    <div class="form-group">
+        <label>Mã IMEI thiết bị *</label>
+        <div class="row">
+            <input type="text" id="imei" required placeholder="Quét hoặc nhập IMEI...">
+            <button type="button" class="btn-check" onclick="checkPhone()">Tìm máy</button>
+        </div>
+    </div>
+    
+    <div class="phone-info" id="phoneInfo">
+        <p>📱 <b>Máy:</b> <span id="lbl_model"></span></p>
+        <p>📋 <b>Tình trạng kho:</b> <span id="lbl_status"></span></p>
+    </div>
+
+    <form id="repairForm">
+        <div class="form-group">
+            <label>Hạng mục sửa chữa / Linh kiện *</label>
+            <input type="text" id="description" list="repair-list" required placeholder="VD: Ép kính, Thay pin, Kích pin...">
+            <datalist id="repair-list">
+                <option value="Ép kính màn hình">
+                <option value="Thay pin mới 100%">
+                <option value="Kích pin">
+                <option value="Đánh bóng viền/vỏ">
+                <option value="Sửa FaceID">
+                <option value="Thay màn hình Zin">
+            </datalist>
+        </div>
+
+        <div class="form-group">
+            <label>Chi phí sửa (VNĐ) *</label>
+            <input type="number" id="cost" required placeholder="VD: 300000">
+        </div>
+
+        <button type="submit" class="btn-submit">💾 LƯU CHI PHÍ</button>
+    </form>
+    
+    <div id="message"></div>
+</div>
+
+<script>
+    // Hàm gọi API để tra cứu tên máy cho thợ yên tâm
+    async function checkPhone() {
+        const imei = document.getElementById('imei').value.trim();
+        const msgDiv = document.getElementById('message');
+        const infoDiv = document.getElementById('phoneInfo');
+        
+        if(!imei) { alert('Vui lòng nhập IMEI!'); return; }
+
+        try {
+            // Tái sử dụng API 4 (tra cứu) đã làm ở trang Bán hàng
+            const response = await fetch(`https://backend-kho-dienthoai-1.onrender.com/api/phones/${imei}`);
+            const result = await response.json();
+
+            if (response.ok) {
+                msgDiv.style.display = 'none';
+                infoDiv.style.display = 'block';
+                document.getElementById('lbl_model').innerText = result.data.brand + ' ' + result.data.model;
+                document.getElementById('lbl_status').innerText = result.data.status === 'SOLD' ? 'ĐÃ BÁN (Lỗi)' : 'TRONG KHO';
+            } else {
+                infoDiv.style.display = 'none';
+                msgDiv.style.display = 'block';
+                msgDiv.className = 'error';
+                msgDiv.innerHTML = '❌ ' + result.error;
+            }
+        } catch (error) {
+            msgDiv.style.display = 'block'; msgDiv.className = 'error'; msgDiv.innerHTML = '❌ Lỗi kết nối!';
+        }
+    }
+
+    // Xử lý khi bấm nút Lưu chi phí
+    document.getElementById('repairForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const imei = document.getElementById('imei').value.trim();
+        const description = document.getElementById('description').value.trim();
+        const cost = document.getElementById('cost').value;
+        const msgDiv = document.getElementById('message');
+
+        if(!imei) { alert('Vui lòng nhập IMEI!'); return; }
+
+        const repairData = { imei, description, cost };
+
+        try {
+            // Gọi API 2 (Nâng cấp) để lưu dữ liệu
+            const response = await fetch('https://backend-kho-dienthoai-1.onrender.com/api/repairs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(repairData)
+            });
+
+            const result = await response.json();
+
+            msgDiv.style.display = 'block';
+            if (response.ok) {
+                msgDiv.className = 'success';
+                msgDiv.innerHTML = '✅ ' + result.message;
+                this.reset();
+                document.getElementById('imei').value = '';
+                document.getElementById('phoneInfo').style.display = 'none';
+            } else {
+                msgDiv.className = 'error';
+                msgDiv.innerHTML = '❌ ' + result.error;
+            }
+        } catch (error) {
+            msgDiv.style.display = 'block'; msgDiv.className = 'error'; msgDiv.innerHTML = '❌ Lỗi kết nối!';
+        }
+    });
+</script>
+
+</body>
+</html>
